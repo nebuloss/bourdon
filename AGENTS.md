@@ -43,8 +43,10 @@ scripts/remote.sh 'cd grandorgue/build && ctest --output-on-failure'
 scripts/remote.sh scripts/build-ui.sh   # Go: vet, tests, ui/bin (after build.sh: links the engine)
 ```
 
-`grandorgue/` is the fork's git clone (branch `headless`, ignored by this
-repository). `tools/reference-shot.sh` captures a panel from stock or forked
+`grandorgue/` is the GrandOrgue fork, a submodule (github.com/nebuloss/grandorgue,
+branch `headless`; `upstream` is GrandOrgue/grandorgue). Commit there first,
+push it, then commit the new submodule commit here. Both repositories commit
+as `nebuloss <cvbc8393@gmail.com>` (set in their local git config). `tools/reference-shot.sh` captures a panel from stock or forked
 GrandOrgue on Xvfb; `reference/demo/main-panel.png` is the byte-exact
 oracle.
 
