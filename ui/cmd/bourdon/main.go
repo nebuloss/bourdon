@@ -29,7 +29,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
-	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -98,21 +97,6 @@ func main() {
 	}
 }
 
-// lastOrgan is the usable organ of the engine's list used most recently.
-func lastOrgan(eng *engine.Engine) (int, string, error) {
-	organs, err := eng.Organs()
-	if err != nil {
-		return -1, "", err
-	}
-	sort.SliceStable(organs, func(i, j int) bool { return organs[i].LastUse > organs[j].LastUse })
-	for _, o := range organs {
-		if o.IsUsable {
-			return o.Index, o.ChurchName, nil
-		}
-	}
-	return -1, "", nil
-}
-
 func run(organ string, o options) error {
 	var (
 		sc       *scene.Scene
@@ -140,11 +124,6 @@ func run(organ string, o options) error {
 		if organ != "" {
 			loadName = strings.TrimSuffix(filepath.Base(organ), filepath.Ext(organ))
 			load = func() error { return eng.Load(organ, o.withSound) }
-		} else if index, name, err := lastOrgan(eng); err != nil {
-			return err
-		} else if index >= 0 {
-			loadName = name
-			load = func() error { return eng.LoadOrgan(index, o.withSound) }
 		}
 	}
 
@@ -171,8 +150,12 @@ func run(organ string, o options) error {
 	if eng != nil {
 		go watch(eng, s)
 	}
-	if load != nil {
+	switch {
+	case load != nil:
 		s.StartLoad(loadName, o.panel, load)
+	case eng != nil:
+		// the organ played last, unless it stopped the console
+		s.StartupLoad(o.panel)
 	}
 	// SIGTERM (systemd, cage going away): close the organ properly, which
 	// saves its settings

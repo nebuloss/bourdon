@@ -17,6 +17,14 @@ type prefs struct {
 	// StartWith is the registration an organ starts with: "cleared" (all
 	// stops off, as after General Cancel) or "last" (as it was left).
 	StartWith string `json:"startWith"`
+	// MemoryDefaults: compression in memory was turned on once (GrandOrgue
+	// leaves it off: twice the memory for nothing on a console)
+	MemoryDefaults bool `json:"memoryDefaults"`
+	// LastOrgan is the organ that loaded last (organKey); LoadingOrgan the
+	// one loading, cleared when it ends: still set at start, it stopped the
+	// console (out of memory) and is not loaded again by itself.
+	LastOrgan    string `json:"lastOrgan"`
+	LoadingOrgan string `json:"loadingOrgan"`
 }
 
 func prefsPath() string {

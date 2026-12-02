@@ -11,7 +11,10 @@ README.md (hardware, decisions) and PLAN.md (phases, open questions) first.
   for the GrandOrgue fork and the UI. Debian 13 with upstream build deps,
   Xvfb, stock GrandOrgue 3.17.3. Development work order:
   docs/dev-handoff.md.
-- `dl-test` (pve2 VM 106, `root@10.0.20.80`): the hardware proof-of-concept VM.
+- `dl-test` (pve2 VM 106, `root@10.0.20.80`): the hardware proof-of-concept VM. Console only
+  since 2026-12-02: no desktop (Xfce, LightDM and X purged, multi-user
+  target); tty1 autologin runs `/opt/bourdon/session.sh` (cage + bourdon)
+  in a loop. Maintenance through ssh.
   Debian 13 + Xfce, DisplayLink 6.3/evdi 1.15.1 from sid, Xorg on the evdi
   card started by `startx` from tty1 autologin. Since 2026-12-02 it gets the
   whole controller `hostpci0: 0000:10:00.4,pcie=1` (the old per-device

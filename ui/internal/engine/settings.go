@@ -67,9 +67,12 @@ type Settings struct {
 	SetterPosition int    `json:"setterPosition"`
 	IsModified     bool   `json:"isModified"`
 
-	Transpose    int           `json:"transpose"`
-	Polyphony    int           `json:"polyphony"`
-	Temperaments []Temperament `json:"temperaments"`
+	Transpose int `json:"transpose"`
+	Polyphony int `json:"polyphony"`
+	// how samples are kept in memory, from the next load
+	BitsPerSample       int           `json:"bitsPerSample"`
+	LosslessCompression bool          `json:"losslessCompression"`
+	Temperaments        []Temperament `json:"temperaments"`
 
 	WithSound        bool          `json:"withSound"`
 	IsAudioOpen      bool          `json:"isAudioOpen"`

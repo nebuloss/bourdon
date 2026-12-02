@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -71,4 +73,61 @@ func TestSettings(t *testing.T) {
 	if s.Volume != -7 || s.ReleaseLength != 300 || s.Temperament != temperament || s.Transpose != 2 {
 		t.Errorf("not kept across a reload: %+v", s)
 	}
+}
+
+// TestMemorySettings sets how samples are kept in memory and reads it back.
+func TestMemorySettings(t *testing.T) {
+	isolate(t)
+	e, err := New("organ-test-memory", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	if err := e.Set("bitsPerSample", "16"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Set("losslessCompression", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Set("bitsPerSample", "17"); err == nil {
+		t.Error("17 bits accepted")
+	}
+	s, err := e.Settings(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.BitsPerSample != 16 || !s.LosslessCompression {
+		t.Errorf("bits %d, compression %v", s.BitsPerSample, s.LosslessCompression)
+	}
+}
+
+// TestPackageFolder finds an organ package dropped into the user's
+// "Organ packages" folder in the organ list.
+func TestPackageFolder(t *testing.T) {
+	organ := demoOrgan(t)
+	home := os.Getenv("HOME")
+	dir := filepath.Join(home, "Documents", "GrandOrgue", "Organ packages")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(organ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "dropped.orgue"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e, err := New("organ-test-folder", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	organs, err := e.Organs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(organs) == 0 {
+		t.Fatal("the dropped package is not in the organ list")
+	}
+	t.Logf("%d organs, first %q", len(organs), organs[0].ChurchName)
 }

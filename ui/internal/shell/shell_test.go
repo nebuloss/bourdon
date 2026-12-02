@@ -513,3 +513,35 @@ func TestStartCleared(t *testing.T) {
 		t.Errorf("cleared: %d stops still drawn", n)
 	}
 }
+
+// TestStartupLoad loads the organ that loaded last, and not one whose
+// load stopped the console.
+func TestStartupLoad(t *testing.T) {
+	h := newHarness(t)
+	organs, err := h.eng.Organs()
+	if err != nil || len(organs) == 0 {
+		t.Fatalf("organs %v: %v", organs, err)
+	}
+	key := organKey(organs[0])
+
+	h.mu.Lock()
+	h.s.prefs.LoadingOrgan = key
+	h.s.StartupLoad(0)
+	menu, isLoading, msg := h.s.menu, h.s.isLoading, h.s.message
+	h.mu.Unlock()
+	if menu != organMenu || isLoading || msg == "" {
+		t.Errorf("after a crash: menu %v, loading %v, message %q; want the organ list and a message", menu, isLoading, msg)
+	}
+
+	h.mu.Lock()
+	h.s.closeMenu()
+	h.s.prefs.LastOrgan = key
+	h.s.StartupLoad(0)
+	h.mu.Unlock()
+	h.waitFor("the last organ loaded", func() bool { return !h.s.isLoading && h.s.sc != nil })
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.s.prefs.LoadingOrgan != "" || h.s.prefs.LastOrgan != key {
+		t.Errorf("prefs after the load: loading %q, last %q", h.s.prefs.LoadingOrgan, h.s.prefs.LastOrgan)
+	}
+}

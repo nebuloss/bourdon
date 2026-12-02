@@ -114,6 +114,7 @@ The pieces:
 | `internal/console` | scales the panel to the screen; with the engine, sends pointer input in panel coordinates and redraws the elements the engine reports (`UpdateElement`); without it, GrandOrgue's hit testing with local echo |
 | `internal/wl` | Wayland client (wl_shm, fullscreen, pointer and touch), `Do` to run engine updates between Wayland events |
 | `internal/shell` | the screen around the panel: a bar with the organ and the panel shown and a Settings button, touch menus to pick another (organ list from the engine, sorted by last use; every panel of the organ, GrandOrgue's built-in ones included), a status line for the engine's errors (tap to clear), a dot when the organ settings are modified; organs load in the background |
+| `cmd/bourdon-pack` | `bourdon-pack -o out.orgue -title T [-odf a.organ]... <dir>`: a GrandOrgue organ package from a directory, as `GrandOrgueTool -c` but on every core (WAVs to WavPack through the `wavpack` command, those it rejects kept as WAV; stored zip64 entries with the CRC and sizes in the local headers, as GrandOrgue checks; `organindex.ini` from each ODF). Strassburg (7.5 GB of WAVs): 55 s and 3.2 GB, against about 2.5 h for GrandOrgueTool |
 | `cmd/bourdon` | the console: `bourdon [-panel N] [-sound] [organ]` under cage; without an organ, the one used last; organ settings saved automatically 3 s after the last change (`internal/shell/autosave.go`), and on close and SIGTERM |
 | `cmd/bourdon-engine` | `bourdon-engine scene <organ> <dir>`: the engine's scene on disk, for `bourdon-scene compare-scenes` and `render` |
 | `internal/odf`, `cmd/bourdon-scene` | Go port of GrandOrgue's ODF reading and layout, kept as a test oracle (`bourdon -odf` runs without the engine) |
@@ -184,6 +185,25 @@ When an organ starts (Settings, Organ): **All stops off** (default; the
 engine's `generalCancel`, GrandOrgue's G.C.: every control to the
 general cancel state the organ gives it, so a blower can stay on) or
 **As left** (then stop changes are autosaved too).
+
+Startup: the organ that loaded last (kept in prefs.json, not GrandOrgue's
+list, which stamps a newly found package as just used). While a load
+runs its organ is noted; still noted at the next start, that load
+stopped the console (out of memory) and the organ list opens with a
+message instead. A first start with several organs opens the list.
+Packages dropped into "Organ packages" (~/Documents/GrandOrgue) join
+the list when the engine starts. Settings, Organ, Memory: sample depth
+and in-memory compression (lossless, turned on at the first start),
+from the next load, with a reload button.
+
+Memory safety: each load gets a budget of the memory free when it starts
+(MemAvailable less 512 MB and a tenth), as GrandOrgue's own memory
+limit when lower: past it GrandOrgue's pool refuses and loading stops
+(its default limit, all the RAM less 200 MB, let the kernel kill the
+console first). An organ that ran out is dropped, not kept with pipes
+missing, and the load fails with "Not enough memory for this organ (N GB
+were free)" and what to change. The loading card shows the memory the
+console holds and what is free (/proc), amber past 85%.
 
 Loading: the window opens first, then the organ loads behind a card
 with a progress bar, the sample being read and Cancel

@@ -116,21 +116,29 @@ type Shell struct {
 	pressOffset int
 	isDragging  bool
 
-	ld       loading          // while an organ loads
-	settings *engine.Settings // while the settings are shown
-	meters   []float64
-	sv       settingsView
-	prefs    prefs
+	ld         loading          // while an organ loads
+	loadingKey string           // the organ of the engine list loading (organKey)
+	settings   *engine.Settings // while the settings are shown
+	meters     []float64
+	sv         settingsView
+	prefs      prefs
 }
 
 // New makes the screen for an engine (nil for a scene without one).
 func New(eng *engine.Engine, withSound bool) *Shell {
 	p := loadPrefs()
 	applyScheme(theme.New(p.Colour))
-	return &Shell{eng: eng, withSound: withSound, prefs: p, SaveDelay: defaultSaveDelay,
+	s := &Shell{eng: eng, withSound: withSound, prefs: p, SaveDelay: defaultSaveDelay,
 		Async:      func(f func()) { f() },
 		Invalidate: func(image.Rectangle) {},
 		Log:        func(format string, args ...any) { fmt.Fprintf(os.Stderr, format+"\n", args...) }}
+	if eng != nil && !p.MemoryDefaults {
+		if err := eng.Set("losslessCompression", "1"); err == nil {
+			s.prefs.MemoryDefaults = true
+			s.savePrefs()
+		}
+	}
+	return s
 }
 
 // SetScene shows a scene: its first panel, or the one asked for.
@@ -368,20 +376,26 @@ func (s *Shell) closeMenu() {
 }
 
 // LoadOrgan loads an organ of the engine's list in the background.
-func (s *Shell) LoadOrgan(index int) {
-	if s.eng == nil {
+func (s *Shell) LoadOrgan(index int) { s.loadOrgan(index, 0) }
+
+func (s *Shell) loadOrgan(index, panel int) {
+	if s.eng == nil || s.isLoading {
 		return
 	}
-	name := "Organ"
+	name, key := "Organ", ""
 	if organs, err := s.eng.Organs(); err == nil {
 		for _, o := range organs {
 			if o.Index == index {
-				name = o.ChurchName
+				name, key = o.ChurchName, organKey(o)
 			}
 		}
 	}
+	// written before: a load that kills the console is not retried
+	s.prefs.LoadingOrgan = key
+	s.savePrefs()
+	s.loadingKey = key
 	eng, withSound := s.eng, s.withSound
-	s.StartLoad(name, 0, func() error { return eng.LoadOrgan(index, withSound) })
+	s.StartLoad(name, panel, func() error { return eng.LoadOrgan(index, withSound) })
 }
 
 // Load runs load (Engine.Load or LoadOrgan) and returns the new scene and
