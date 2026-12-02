@@ -1,0 +1,4 @@
+[submodule "grandorgue"]
+	path = grandorgue
+	url = https://github.com/nebuloss/grandorgue.git
+	branch = headless
